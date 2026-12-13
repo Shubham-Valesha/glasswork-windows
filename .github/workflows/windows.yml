@@ -21,11 +21,17 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: subosito/flutter-action@v2
-        with:
-          flutter-version: 3.47.4
-          channel: stable
-          cache: true
+      # Not subosito/flutter-action: it unpacks the SDK with unzip, which the runner's bash
+      # does not have. The SDK is the version the checks pin, and the one pubspec.lock is
+      # resolved against.
+      - name: Flutter 3.47.4
+        shell: pwsh
+        run: |
+          $zip = "$env:RUNNER_TEMP\flutter.zip"
+          curl.exe -L --fail -s -o $zip "https://storage.googleapis.com/flutter_infra_release/releases/stable/windows/flutter_windows_3.47.4-stable.zip"
+          tar.exe -xf $zip -C "$env:RUNNER_TEMP"
+          "$env:RUNNER_TEMP\flutter\bin" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+          & "$env:RUNNER_TEMP\flutter\bin\flutter.bat" --version
 
       # The installer is Inno Setup's work, and test/windows_installer_test.dart compiles it
       # and runs it, so it has to be here for the tests to do anything.
