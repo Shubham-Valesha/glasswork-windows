@@ -44,8 +44,24 @@ jobs:
       - run: flutter test
 
       - name: Build the installer
-        run: windows/packaging/build_installer.ps1
         shell: pwsh
+        env:
+          # A base64 .pfx and its password, or empty: without them the installer is built
+          # unsigned and Windows will say the publisher is unknown.
+          SIGNING_CERTIFICATE: ${{ secrets.WINDOWS_SIGNING_CERTIFICATE }}
+          SIGNING_PASSWORD: ${{ secrets.WINDOWS_SIGNING_PASSWORD }}
+        run: |
+          if (-not $env:SIGNING_CERTIFICATE) {
+            windows/packaging/build_installer.ps1
+            exit
+          }
+          $pfx = Join-Path $env:RUNNER_TEMP "signing.pfx"
+          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:SIGNING_CERTIFICATE))
+          try {
+            windows/packaging/build_installer.ps1 -Sign -CertificatePath $pfx -CertificatePassword $env:SIGNING_PASSWORD
+          } finally {
+            Remove-Item $pfx -Force -ErrorAction SilentlyContinue
+          }
 
       - name: Keep the installer
         uses: actions/upload-artifact@v4

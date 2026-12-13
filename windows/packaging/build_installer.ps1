@@ -14,6 +14,13 @@ what the installer compares to tell an update from a reinstall.
 The Visual C++ runtime the app links against is packed with it, so the machine it lands on
 needs nothing installed first. Compiling it needs Inno Setup 6 — see the README.
 
+-Sign puts a signature on the app and on the installer, which is what takes the "unknown
+publisher" notice away for whoever downloads it. Which certificate to sign with is
+-CertificateThumbprint (one already in the store, which is what an EV certificate on a token
+gives) or -CertificatePath with -CertificatePassword (a .pfx, which is what CI has); with
+neither, signtool picks one itself. Signing needs signtool.exe, from the Windows SDK, and a
+certificate bought for the purpose: nothing here can conjure either.
+
 For tests: -Source DIR packages DIR instead of the release build, -Version V labels it,
 -Output FILE says where the installer goes, and -Iscc PATH names the Inno Setup compiler.
 #>
@@ -23,7 +30,12 @@ param(
   [string] $Source = "",
   [string] $Version = "",
   [string] $Output = "",
-  [string] $Iscc = ""
+  [string] $Iscc = "",
+  [switch] $Sign,
+  [string] $CertificateThumbprint = "",
+  [string] $CertificatePath = "",
+  [string] $CertificatePassword = "",
+  [string] $TimestampUrl = "http://timestamp.digicert.com"
 )
 
 $ErrorActionPreference = "Stop"
@@ -87,6 +99,38 @@ if ($crt) {
   Write-Warning "No Visual C++ runtime to pack: the app will need the redistributable installed"
 }
 
+# Signing, when asked for it. Both files matter: the installer is what someone downloads, and
+# the app is what Windows names a publisher for once it is installed and running.
+if ($Sign) {
+  $signtool = @(
+    if ($env:WindowsSdkVerBinPath) { Join-Path $env:WindowsSdkVerBinPath "x64\signtool.exe" }
+    Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" -ErrorAction SilentlyContinue |
+      Sort-Object FullName -Descending | Select-Object -ExpandProperty FullName
+  ) | Where-Object { Test-Path $_ } | Select-Object -First 1
+  if (-not $signtool) { throw "Signing needs signtool.exe, which comes with the Windows SDK" }
+
+  function Sign-WithWindows {
+    param([string] $Path)
+    $arguments = @("sign", "/fd", "SHA256", "/td", "SHA256", "/tr", $TimestampUrl)
+    if ($CertificateThumbprint) {
+      $arguments += @("/sha1", $CertificateThumbprint)
+    } elseif ($CertificatePath) {
+      $arguments += @("/f", $CertificatePath)
+      if ($CertificatePassword) { $arguments += @("/p", $CertificatePassword) }
+    } else {
+      # Whatever code-signing certificate the machine has, which is what a token holds.
+      $arguments += @("/a")
+    }
+    & $signtool @arguments $Path
+    if ($LASTEXITCODE -ne 0) { throw "signtool could not sign $Path" }
+    $signature = Get-AuthenticodeSignature $Path
+    Write-Host "Signed $([System.IO.Path]::GetFileName($Path)): $($signature.Status)"
+  }
+
+  # The copy that goes into the installer, not the build it was taken from.
+  Sign-WithWindows (Join-Path $stage "glasswork.exe")
+}
+
 if ($Iscc -eq "") {
   $Iscc = @(
     (Join-Path $env:LOCALAPPDATA "Programs\Inno Setup 6\ISCC.exe"),
@@ -115,5 +159,8 @@ Write-Host "Building the installer"
   "/DOutputDir=$(Split-Path -Parent $outputPath)" `
   (Join-Path $here "glasswork.iss")
 if ($LASTEXITCODE -ne 0) { throw "Inno Setup could not build the installer" }
+
+# The installer itself, now that it exists: the file someone downloads and opens.
+if ($Sign) { Sign-WithWindows $outputPath }
 
 Write-Host "Wrote $outputPath"

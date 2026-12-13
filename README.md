@@ -231,6 +231,22 @@ nothing installed first, and it installs for the person running it rather than f
 on the machine. Compiling it needs [Inno Setup 6](https://jrsoftware.org/isdl.php), which is
 what `windows/packaging/glasswork.iss` is written for.
 
+As it stands the installer is unsigned, which is why Windows tells whoever opens it that the
+publisher is unknown. A code-signing certificate that Windows already trusts is the only thing
+that changes that — a self-signed one only helps on the machine that made it — and asking for
+a signature is one switch:
+
+```powershell
+windows/packaging/build_installer.ps1 -Sign -CertificatePath certificate.pfx -CertificatePassword <password>
+```
+
+`signtool`, from the Windows SDK, signs both the app and the installer and timestamps them, so
+the signature outlives the certificate. An EV certificate on a token is used with
+`-CertificateThumbprint <thumbprint>`, or with `-Sign` alone to let signtool pick it out of the
+store. The `Windows` workflow signs the same way when `WINDOWS_SIGNING_CERTIFICATE` (a base64
+.pfx) and `WINDOWS_SIGNING_PASSWORD` are set as repository secrets, and builds unsigned when
+they are not.
+
 It picks up `backend.json` if you have one; `GLASSWORK_NO_BACKEND=1` leaves it out, which is
 how the released file is built.
 
