@@ -1,0 +1,23 @@
+# Glasswork's text files are written with LF, and its tests read them back and check what they
+# contain — a Linux desktop entry, a desktop file's application id, the two runners — so a
+# checkout has to be LF whatever the platform's git would rather do. Without this a Windows
+# checkout arrives with CRLF and those tests fail there and nowhere else.
+* text=auto eol=lf
+
+# Not text at all, so git never tries to normalise them.
+*.ico binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ttf binary
+*.otf binary
+*.woff binary
+*.woff2 binary
+*.dll binary
+*.so binary
+*.a binary
+*.zip binary
+*.gz binary
+*.sqlite binary
+*.pdf binary
