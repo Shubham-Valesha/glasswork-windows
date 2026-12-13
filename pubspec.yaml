@@ -1,5 +1,5 @@
 name: glasswork
-description: "Local-first task app with a capacity engine. Linux + Android."
+description: "Local-first task app with a capacity engine. Linux, Windows + Android."
 publish_to: 'none'
 version: 0.6.2+14
 

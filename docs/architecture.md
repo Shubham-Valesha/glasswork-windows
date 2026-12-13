@@ -635,6 +635,50 @@ request at its own `delete-event` handler and asks Dart to exit, so a handler co
 never runs and closing the window quits whatever the setting says. `test/desktop/runner_order_test.dart`
 reads the runner for that order.
 
+**The Windows runner.** `windows/runner` answers what the Linux one answers, because the app above
+it does not know which of them it is running on: the same `dev.mrhyperion.glasswork/desktop` and
+`/images` channels, the same window buttons, the same "Keep in the tray". The window has no caption
+of its own: `WM_NCCALCSIZE` answers zero, which takes the caption away and keeps the frame, so the
+window keeps its shadow, its resize edges and its place in the switcher. Its corners are rounded to
+the same radius as the Linux window (`DWMWA_WINDOW_CORNER_PREFERENCE`), the hairline Windows draws
+around a window is turned off, and it is dark. Maximised, the client area is held to the monitor's
+work area: Windows otherwise grows a framed window past the screen by the width of its resize border,
+and the app would hang eight pixels off every edge.
+
+With no frame drawn, the resize edges have to be answered by hand: `WM_NCHITTEST` gives back the
+eight bands, scaled by the window's DPI. The Flutter view covers the client area entirely, so Windows
+asks it first; `FlutterWindow` subclasses it (`SetWindowSubclass`) and answers `HTTRANSPARENT`
+wherever the shell reports a window edge, which passes the question down to the frame. The window
+also arrives with a caption, since the first `WM_NCCALCSIZE` happens before the shell exists; once the
+shell is up the style is cleared and the frame worked out again with `SWP_FRAMECHANGED`.
+
+The tray is a `Shell_NotifyIcon` icon at `NOTIFYICON_VERSION_4`: a left click brings the window back
+(both `NIN_SELECT` and the older `WM_LBUTTONUP` are answered, so a click surely works), a right click
+shows the same menu. Explorer announces itself when the taskbar is created, and the icon is added
+again on that message, or restarting Explorer would take the icon with it.
+
+Reminders are Windows toasts (`lib/reminders/windows_reminders.dart`): the Shell raises them at the
+minute they are due, whether or not the app is open, with **Mark done** and **Snooze** as buttons.
+An action hands back only its own argument, so the task's id and the action travel in it, either side
+of a `|`. The app's identity for them lives in `HKCU\Software\Classes\AppUserModelId\dev.mrhyperion.glasswork`,
+which `flutter_local_notifications_windows` writes the first time the app runs and the uninstaller
+takes away.
+
+Pictures go through WIC (`windows/runner/image_prep.cc`), from a file, from the PNG or DIB that
+copying a picture usually leaves on the clipboard, or from a bitmap. As on Linux they are turned the
+way the camera stored them, scaled to 2048 on the longest side and re-encoded — PNG where the picture
+has transparency, JPEG otherwise.
+
+**Packaging.** `windows/packaging/build_installer.ps1` builds the release app and compiles
+`windows/packaging/glasswork.iss` with Inno Setup into
+`build/windows/installer/Glasswork-Setup-<version>-x64.exe`. It installs for the person who ran it
+rather than for the machine — no administrator, no UAC — which the app can afford because it needs
+nothing outside its own folder: the Visual C++ runtime it and the notifications plugin link against
+is packed beside them (`msvcp140.dll`, `vcruntime140.dll`, `vcruntime140_1.dll`). What the app keeps
+stays in `%APPDATA%\dev.mrhyperion`, where the installer never looks, so uninstalling leaves the
+person's tasks alone. The version comes from `pubspec.yaml`, as the Linux installer's does, which is
+what tells an update from a second copy.
+
 ---
 
 ## Settings

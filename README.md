@@ -168,8 +168,13 @@ the rest are in its settings, in the Extensions app.
 **Android** — download the `arm64-v8a` APK from the same release and open it. It is signed
 with a debug key, so Android will ask you to allow installing from an unknown source.
 
-**Windows** — there is no packaged installer yet; build it from source (below) and run
-`build\windows\x64\runner\Release\glasswork.exe`.
+**Windows** — download `Glasswork-Setup-<version>-x64.exe` from
+[this repository's releases](https://github.com/Shubham-Valesha/glasswork-windows/releases)
+and open it. It installs for you alone rather than for everyone on the machine, so it asks for
+no administrator, and it carries the Visual C++ runtime the app links against, so there is
+nothing to install first. Windows will say the publisher is unknown — the build is not signed
+— so choose **More info**, then **Run anyway**. A later version installs over the top of the
+old one, and uninstalling leaves your tasks where they are.
 
 The binaries on the releases page are built without any server configuration, so they keep
 everything on the device and nothing of yours goes anywhere. Sync needs a Supabase project
@@ -179,8 +184,9 @@ of your own — see below.
 
 You need Flutter 3.47, and on Linux the GTK 3 development files
 (`gtk3` on Arch, `libgtk-3-dev` on Debian). On Windows, Visual Studio 2022 with the "Desktop
-development with C++" workload, including the C++ ATL component the notifications plugin uses.
-Not 3.50.0: on NVIDIA GPUs it draws every frame
+development with C++" workload, including the C++ ATL component the notifications plugin uses;
+building the Windows installer also needs Inno Setup 6. Not 3.50.0: on NVIDIA GPUs it draws
+every frame
 half a window out of place ([flutter/flutter#196083](https://github.com/flutter/flutter/pull/196083),
 fixed for 3.50.1), and the installer build refuses it. To build with a second SDK, put it in
 `FLUTTER`:
@@ -207,6 +213,18 @@ On Windows:
 flutter build windows --release
 # → build\windows\x64\runner\Release\glasswork.exe
 ```
+
+To package the Windows installer, which builds the release app first:
+
+```powershell
+windows/packaging/build_installer.ps1
+# → build\windows\installer\Glasswork-Setup-<version>-x64.exe
+```
+
+It packs the Visual C++ runtime the app links against, so the machine it lands on needs
+nothing installed first, and it installs for the person running it rather than for everyone
+on the machine. Compiling it needs [Inno Setup 6](https://jrsoftware.org/isdl.php), which is
+what `windows/packaging/glasswork.iss` is written for.
 
 It picks up `backend.json` if you have one; `GLASSWORK_NO_BACKEND=1` leaves it out, which is
 how the released file is built.
@@ -266,17 +284,19 @@ flutter test
 gjs -m linux/gnome-extension/tests/run.js
 ```
 
-847 of them, and they are where the design is enforced rather than merely described: the
+915 of them, and they are where the design is enforced rather than merely described: the
 capacity arithmetic against golden schedules, the sync merge across two simulated devices and a
-fake server, the repositories, every pure text and layout function, and the harness above. The
-server has its own — `supabase/checks/sync_schema_checks.sql` asserts the tables, policies and
-grants against a real Postgres, in a transaction that always rolls back.
+fake server, the repositories, every pure text and layout function, and the harness above. Two
+of them build an installer for real and install it: the Linux one needs a C compiler and GTK's
+headers, the Windows one needs Inno Setup 6, and each is skipped where its tools are not there.
+The server has its own — `supabase/checks/sync_schema_checks.sql` asserts the tables, policies
+and grants against a real Postgres, in a transaction that always rolls back.
 
 ## Where it stops
 
 Linux, Windows and Android. No web, no iOS, no teams or sharing — the schema allows other
-people, the app does not ship it. On Windows the app is built from source rather than
-installed. Images are the only attachment. Light mode is not built, though the palette is
+people, the app does not ship it. The Windows build is not signed, so Windows asks before it
+runs. Images are the only attachment. Light mode is not built, though the palette is
 structured for it.
 
 The list is short on purpose. I would rather five things worked properly than fifteen nearly
