@@ -1,0 +1,64 @@
+name: Windows
+
+# The Windows port is built here, so a release does not depend on anyone's machine: the
+# installer is compiled, put through its own test — which installs it, updates it and
+# uninstalls it — and kept as a build artifact. Push a tag and it goes on a release.
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+# Publishing a release needs to write; everything else only reads.
+permissions:
+  contents: write
+
+jobs:
+  installer:
+    name: Build the installer, and install it
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.47.4
+          channel: stable
+          cache: true
+
+      # The installer is Inno Setup's work, and test/windows_installer_test.dart compiles it
+      # and runs it, so it has to be here for the tests to do anything.
+      - name: Inno Setup
+        run: choco install innosetup --no-progress -y
+        shell: pwsh
+
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+
+      - name: Build the installer
+        run: windows/packaging/build_installer.ps1
+        shell: pwsh
+
+      - name: Keep the installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: Glasswork-Setup
+          path: build/windows/installer/Glasswork-Setup-*.exe
+          if-no-files-found: error
+
+      # A tag is a release. "v0.6.2-windows" is the Windows build of 0.6.2, and the notes are
+      # the ones the repository keeps, so the release page says whose app this is.
+      - name: Publish the release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $version = $tag -replace '^v', '' -replace '-windows$', ''
+          gh release create $tag `
+            build/windows/installer/Glasswork-Setup-*.exe `
+            --title "Glasswork $version for Windows" `
+            --notes-file windows/packaging/release-notes.md
