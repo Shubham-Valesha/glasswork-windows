@@ -200,6 +200,11 @@ flutter pub get
 flutter run -d linux            # or: -d windows, or -d <your phone>
 ```
 
+`pubspec.lock` is the one the checks resolve against, with Flutter 3.47.4, the version they
+build with. A newer Flutter beneath it resolves newer packages and rewrites the lockfile: fine
+for a build of your own, but not for a commit, since the checks are written against the
+versions there.
+
 To package the Linux installer, which builds the release app first:
 
 ```bash
