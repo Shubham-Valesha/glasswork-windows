@@ -484,63 +484,99 @@ class _AgendaEntryState extends State<_AgendaEntry> {
 
   @override
   Widget build(BuildContext context) {
+    // On a phone the time goes above the name, so the name keeps the width.
+    final content = AppLayout.compact(context)
+        ? Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${Format.clockRange(widget.start, widget.end)} · ${widget.kind}',
+                      style: AppText.caption.copyWith(
+                        color: widget.dashed ? AppColour.accent : AppColour.labelSecondary,
+                      ),
+                    ),
+                    Text(widget.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppText.callout),
+                  ],
+                ),
+              ),
+              const SizedBox(width: AppSpace.sm),
+              Text(Format.estimate(widget.end - widget.start), style: AppText.caption),
+            ],
+          )
+        : Row(
+            children: [
+              SizedBox(
+                width: 104,
+                child: Text(
+                  Format.clockRange(widget.start, widget.end),
+                  style: AppText.numeric.copyWith(color: AppColour.labelSecondary),
+                ),
+              ),
+              Expanded(
+                child: Text(widget.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.callout),
+              ),
+              const SizedBox(width: AppSpace.sm),
+              Text(Format.estimate(widget.end - widget.start), style: AppText.caption),
+              const SizedBox(width: AppSpace.md),
+              SizedBox(
+                width: 76,
+                child: Text(
+                  widget.kind,
+                  textAlign: TextAlign.right,
+                  style: AppText.caption.copyWith(color: widget.dashed ? AppColour.accent : AppColour.labelTertiary),
+                ),
+              ),
+            ],
+          );
+
+    // The entry carries either a dashed outline all round or one accent edge down its left.
+    // Neither is the decoration's border: the border changes between the two as a plan is
+    // accepted, and an animated one interpolating between them has sides that disagree,
+    // which a rounded corner cannot be drawn from. Both are drawn inside the rounded shape
+    // instead, which comes to the same thing and always renders.
     final row = AnimatedContainer(
       duration: AppMotion.quick,
       margin: const EdgeInsets.symmetric(vertical: 3),
-      padding: const EdgeInsets.symmetric(horizontal: AppSpace.md, vertical: AppSpace.sm),
       decoration: BoxDecoration(
         borderRadius: AppRadius.mediumAll,
         color: widget.colour.withValues(alpha: _hovered ? 0.16 : (widget.dashed ? 0.07 : 0.11)),
-        border: widget.dashed
-            ? Border.all(color: widget.colour.withValues(alpha: 0.55))
-            : Border(left: BorderSide(color: widget.colour, width: 3)),
       ),
-      // On a phone the time goes above the name, so the name keeps the width.
-      child: AppLayout.compact(context)
-          ? Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '${Format.clockRange(widget.start, widget.end)} · ${widget.kind}',
-                        style: AppText.caption.copyWith(
-                          color: widget.dashed ? AppColour.accent : AppColour.labelSecondary,
-                        ),
-                      ),
-                      Text(widget.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppText.callout),
-                    ],
+      child: ClipRRect(
+        borderRadius: AppRadius.mediumAll,
+        child: Stack(
+          children: [
+            if (widget.dashed)
+              Positioned.fill(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: AppRadius.mediumAll,
+                    border: Border.all(color: widget.colour.withValues(alpha: 0.55)),
                   ),
                 ),
-                const SizedBox(width: AppSpace.sm),
-                Text(Format.estimate(widget.end - widget.start), style: AppText.caption),
-              ],
-            )
-          : Row(
-        children: [
-          SizedBox(
-            width: 104,
-            child: Text(
-              Format.clockRange(widget.start, widget.end),
-              style: AppText.numeric.copyWith(color: AppColour.labelSecondary),
+              )
+            else
+              Positioned(
+                left: 0,
+                top: 0,
+                bottom: 0,
+                width: 3,
+                child: ColoredBox(color: widget.colour),
+              ),
+            // The outline or the edge takes its width, as it did when it was a border.
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                AppSpace.md + (widget.dashed ? 1 : 3),
+                AppSpace.sm + (widget.dashed ? 1 : 0),
+                AppSpace.md + (widget.dashed ? 1 : 0),
+                AppSpace.sm + (widget.dashed ? 1 : 0),
+              ),
+              child: content,
             ),
-          ),
-          Expanded(
-            child: Text(widget.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.callout),
-          ),
-          const SizedBox(width: AppSpace.sm),
-          Text(Format.estimate(widget.end - widget.start), style: AppText.caption),
-          const SizedBox(width: AppSpace.md),
-          SizedBox(
-            width: 76,
-            child: Text(
-              widget.kind,
-              textAlign: TextAlign.right,
-              style: AppText.caption.copyWith(color: widget.dashed ? AppColour.accent : AppColour.labelTertiary),
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
     if (widget.onTap == null) return row;

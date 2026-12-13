@@ -118,5 +118,8 @@ void main() {
     expect(app.read(destinationProvider), isA<ReviewDestination>());
     expect(await spotlight.activate('action:new-task'), isTrue);
     expect(app.read(composerOpenProvider), isTrue);
+    // What opening them started — the places loading — finishes before the database
+    // closes, as in the test above.
+    await settle();
   });
 }

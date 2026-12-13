@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import '../reminders/android_reminders.dart';
 import '../reminders/linux_reminders.dart';
 import '../reminders/reminders.dart';
+import '../reminders/windows_reminders.dart';
 import '../ui/format.dart';
 
 /// The platform's notifications, or none where there are none to use — which includes
@@ -17,6 +18,7 @@ final reminderGatewayProvider = Provider<ReminderGateway>((ref) {
   }
   return switch (defaultTargetPlatform) {
     TargetPlatform.android => AndroidReminders(),
+    TargetPlatform.windows => WindowsReminders(),
     TargetPlatform.linux => LinuxReminders(
       dataDir: () async => (await getApplicationSupportDirectory()).path,
       configHome:

@@ -20,7 +20,9 @@ class WindowControls extends ConsumerWidget {
   const WindowControls({super.key});
 
   /// Whether this build has a window of its own to control.
-  static bool get available => defaultTargetPlatform == TargetPlatform.linux;
+  static bool get available =>
+      defaultTargetPlatform == TargetPlatform.linux ||
+      defaultTargetPlatform == TargetPlatform.windows;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

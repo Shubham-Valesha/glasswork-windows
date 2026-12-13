@@ -3,7 +3,7 @@
 The decisions behind the app, and the rules I hold it to. Read this before changing anything
 in `lib/sync` or `lib/capacity`.
 
-Personal task app. Local-first, cloud-synced. Linux + Android for v1 (web is post-v1, do not add it).
+Personal task app. Local-first, cloud-synced. Linux, Windows + Android for v1 (web is post-v1, do not add it).
 
 The app name lives in `lib/app_config.dart`. The platform files that have to spell it out for
 themselves — the Android launcher label, the Linux window title and app grid entry — are held to it
@@ -675,6 +675,6 @@ get up at 07:00, so a morning reminder comes 2h after that"), and those sentence
 
 ## Out of scope for v1
 
-Web target. Teams and multi-user sharing (the schema allows it; the UI does not ship it). iOS, macOS,
-Windows. Attachments other than images in notes. Light mode (the palette is structured for it, but it
+Web target. Teams and multi-user sharing (the schema allows it; the UI does not ship it). iOS, macOS.
+Attachments other than images in notes. Light mode (the palette is structured for it, but it
 is not built).

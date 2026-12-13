@@ -1,9 +1,21 @@
-# Glasswork
+# Glasswork for Windows
 
-[![Checks](https://github.com/MrHyperIon101/glasswork/actions/workflows/checks.yml/badge.svg)](https://github.com/MrHyperIon101/glasswork/actions/workflows/checks.yml)
+[![Checks](https://github.com/Shubham-Valesha/glasswork-windows/actions/workflows/checks.yml/badge.svg)](https://github.com/Shubham-Valesha/glasswork-windows/actions/workflows/checks.yml)
+
+**This is a port.** Glasswork is [Souvik Bagchi](https://github.com/MrHyperIon101)'s task app,
+built for Linux and Android. The original is
+**[MrHyperIon101/glasswork](https://github.com/MrHyperIon101/glasswork)** — the app, its design
+and its decisions are his work, unchanged here, under the same MIT licence.
+
+What this repository adds is the **Windows** target: a native `windows/` runner with no title
+bar of its own (the app draws its window buttons), an icon in the notification area for
+keeping Glasswork running after its window is closed, the file picker and clipboard pasting
+for note images, and reminders as system toasts with **Mark done** and **Snooze**. Linux and
+Android still build from the same source. Spotlight, the GNOME Shell extension, remains
+Linux-only: on Windows the app leaves searching to the system.
 
 A task app that plans against the hours you actually have, rather than the ones you wish you
-had. Local-first, cloud-synced, Linux and Android.
+had. Local-first, cloud-synced, Linux, Windows and Android.
 
 ![The home screen](docs/screenshots/today-0.6.png)
 
@@ -54,7 +66,8 @@ I use it every day, which is the only reason it has as few rough edges as it doe
   grouped into areas you name, each with an icon or emoji of your choosing.
 - **Notes** — quick notes with images, kept with the rest of your work.
 - **Reminders** — exact alarms on Android; on Linux the app raises them while it is open and
-  writes a systemd timer for while it is closed.
+  writes a systemd timer for while it is closed; on Windows they are system toasts, with Mark
+  done and Snooze buttons, that bring Glasswork forward when clicked.
 - **Sync** — optional, through a Supabase project of your own. Every write hits the device first
   and reconciles later, so nothing ever waits on a network.
 - **Undo** — anything destructive can be taken back for five seconds.
@@ -155,6 +168,9 @@ the rest are in its settings, in the Extensions app.
 **Android** — download the `arm64-v8a` APK from the same release and open it. It is signed
 with a debug key, so Android will ask you to allow installing from an unknown source.
 
+**Windows** — there is no packaged installer yet; build it from source (below) and run
+`build\windows\x64\runner\Release\glasswork.exe`.
+
 The binaries on the releases page are built without any server configuration, so they keep
 everything on the device and nothing of yours goes anywhere. Sync needs a Supabase project
 of your own — see below.
@@ -162,7 +178,9 @@ of your own — see below.
 ## Building it yourself
 
 You need Flutter 3.47, and on Linux the GTK 3 development files
-(`gtk3` on Arch, `libgtk-3-dev` on Debian). Not 3.50.0: on NVIDIA GPUs it draws every frame
+(`gtk3` on Arch, `libgtk-3-dev` on Debian). On Windows, Visual Studio 2022 with the "Desktop
+development with C++" workload, including the C++ ATL component the notifications plugin uses.
+Not 3.50.0: on NVIDIA GPUs it draws every frame
 half a window out of place ([flutter/flutter#196083](https://github.com/flutter/flutter/pull/196083),
 fixed for 3.50.1), and the installer build refuses it. To build with a second SDK, put it in
 `FLUTTER`:
@@ -173,7 +191,7 @@ FLUTTER=~/.local/share/flutter-3.47.4/bin/flutter linux/packaging/build_installe
 
 ```bash
 flutter pub get
-flutter run -d linux            # or: flutter run -d <your phone>
+flutter run -d linux            # or: -d windows, or -d <your phone>
 ```
 
 To package the Linux installer, which builds the release app first:
@@ -181,6 +199,13 @@ To package the Linux installer, which builds the release app first:
 ```bash
 linux/packaging/build_installer.sh
 # → build/linux/installer/Glasswork-Setup-<version>-x86_64
+```
+
+On Windows:
+
+```bash
+flutter build windows --release
+# → build\windows\x64\runner\Release\glasswork.exe
 ```
 
 It picks up `backend.json` if you have one; `GLASSWORK_NO_BACKEND=1` leaves it out, which is
@@ -249,9 +274,10 @@ grants against a real Postgres, in a transaction that always rolls back.
 
 ## Where it stops
 
-Linux and Android. No web, no iOS, no Windows, no teams or sharing — the schema allows other
-people, the app does not ship it. Images are the only attachment. Light mode is not built,
-though the palette is structured for it.
+Linux, Windows and Android. No web, no iOS, no teams or sharing — the schema allows other
+people, the app does not ship it. On Windows the app is built from source rather than
+installed. Images are the only attachment. Light mode is not built, though the palette is
+structured for it.
 
 The list is short on purpose. I would rather five things worked properly than fifteen nearly
 did.

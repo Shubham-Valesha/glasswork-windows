@@ -127,4 +127,28 @@ void main() {
       }
     });
   });
+
+  group('Windows', () {
+    test('the window and the app list show the app name', () {
+      final main = read('windows/runner/main.cpp');
+      expect(main, contains('window.Create(L"${AppConfig.name}"'));
+
+      final resources = read('windows/runner/Runner.rc');
+      expect(resources, contains('VALUE "ProductName", "${AppConfig.name}"'));
+      expect(resources, contains('VALUE "FileDescription", "${AppConfig.name}"'));
+    });
+
+    test('the window has no bar of its own, and keeps its frame', () {
+      // The buttons are drawn in the app (lib/ui/widgets/window_controls.dart); the caption
+      // is taken out of the frame rather than the frame itself, so the window keeps its
+      // shadow, its resize edges and its place in the switcher.
+      final shell = read('windows/runner/desktop_shell.cc');
+      expect(shell, contains('WM_NCCALCSIZE'));
+      expect(shell, isNot(contains('WS_POPUP')));
+
+      // The tray answers the close button before Flutter can stop it.
+      final window = read('windows/runner/flutter_window.cpp');
+      expect(window, contains('desktop_shell_->HandleMessage'));
+    });
+  });
 }

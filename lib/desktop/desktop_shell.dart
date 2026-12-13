@@ -95,8 +95,12 @@ final windowMaximizedProvider = NotifierProvider<WindowMaximized, bool>(
   WindowMaximized.new,
 );
 
-/// Whether Glasswork can be kept in a tray here: a Linux desktop that has one.
+/// Whether Glasswork can be kept in a tray here: a desktop that has one. Every Windows
+/// desktop does; on Linux it depends on a panel that shows AppIndicators.
 final trayAvailableProvider = FutureProvider<bool>((ref) async {
-  if (defaultTargetPlatform != TargetPlatform.linux) return false;
+  if (defaultTargetPlatform != TargetPlatform.linux &&
+      defaultTargetPlatform != TargetPlatform.windows) {
+    return false;
+  }
   return ref.watch(desktopShellProvider).trayAvailable();
 });

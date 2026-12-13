@@ -95,8 +95,8 @@ abstract final class SettingsText {
     }
     return (
       explanation:
-          "Closing the window leaves Glasswork running as an icon in the top bar, so it opens "
-          "at once and its reminders come straight from it. Quit it from the icon's menu.",
+          "Closing the window leaves Glasswork running as an icon in the tray, so it opens at "
+          "once and its reminders come straight from it. Quit it from the icon's menu.",
       effect: on
           ? 'On: closing the window keeps Glasswork in the tray.'
           : 'Off: closing the window quits Glasswork. Reminders still come while it is closed.',

@@ -123,6 +123,12 @@ class _Shell extends ConsumerStatefulWidget {
   ConsumerState<_Shell> createState() => _ShellState();
 }
 
+/// Whether this build runs in a window of its own, with a tray and window buttons to keep in
+/// step. Spotlight's half outside the window is Linux-only, so that is checked separately.
+bool get _desktop =>
+    defaultTargetPlatform == TargetPlatform.linux ||
+    defaultTargetPlatform == TargetPlatform.windows;
+
 class _ShellState extends ConsumerState<_Shell> {
   bool _drawerOpen = false;
 
@@ -149,12 +155,12 @@ class _ShellState extends ConsumerState<_Shell> {
       final preferences = next.value;
       if (preferences == null) return;
       ref.read(reminderServiceProvider).snooze = preferences.snooze;
-      if (defaultTargetPlatform == TargetPlatform.linux &&
+      if (_desktop &&
           preferences.keepInTray != previous?.value?.keepInTray) {
         ref.read(desktopShellProvider).setKeepInTray(preferences.keepInTray);
       }
     }, fireImmediately: true);
-    if (defaultTargetPlatform == TargetPlatform.linux) {
+    if (_desktop) {
       final shell = ref.read(desktopShellProvider);
       shell.listen(
         onNewTask: () => ref.read(composerOpenProvider.notifier).open(),
@@ -166,6 +172,8 @@ class _ShellState extends ConsumerState<_Shell> {
       shell.maximized().then((value) {
         if (mounted) ref.read(windowMaximizedProvider.notifier).set(value);
       });
+    }
+    if (defaultTargetPlatform == TargetPlatform.linux) {
       // What the OS Spotlight asks Glasswork, over the runner's D-Bus service. Listened to,
       // not read: a provider nothing listens to is paused, and the service's data with it.
       SpotlightChannel.listen(

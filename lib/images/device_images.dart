@@ -51,7 +51,9 @@ class DeviceImages {
   }
 
   /// Only a desktop has a clipboard this can paste an image from.
-  bool get canPaste => defaultTargetPlatform == TargetPlatform.linux;
+  bool get canPaste =>
+      defaultTargetPlatform == TargetPlatform.linux ||
+      defaultTargetPlatform == TargetPlatform.windows;
 
   /// The image on the clipboard, or null when there is none.
   Future<PickedImage?> paste() async =>
